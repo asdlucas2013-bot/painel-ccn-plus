@@ -950,89 +950,26 @@ document.addEventListener('DOMContentLoaded', function () {
    clone.querySelectorAll('.ccn-section-pdf-actions,button').forEach(x=>x.remove());
    const safeLabel=label.replace(/[<>]/g,'').trim()||'Relatório CCN Plus';
    win.document.open();
-   win.document.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+safeLabel+' - CCN Plus</title>'+sheets+styles+'<style>@page{size:A4 landscape;margin:10mm}*{box-sizing:border-box}body{margin:0;padding:8px;background:#fff!important;color:#172b45!important;font-family:Arial,sans-serif;font-size:10px}body *{visibility:visible!important}.ccn-print-document,.ccn-print-document *{visibility:visible!important}.ccn-print-document{display:block!important;width:100%;max-width:none!important;overflow:visible!important}.ccn-print-document details{display:block!important}.ccn-print-document details>.collapse-body{display:block!important;visibility:visible!important;height:auto!important;overflow:visible!important}.ccn-print-document details>summary{display:block!important}.ccn-print-document table{width:100%;border-collapse:collapse}.ccn-print-document th,.ccn-print-document td{font-size:9px!important;padding:4px 5px!important;white-space:normal!important;overflow-wrap:anywhere}.ccn-print-document h1,.ccn-print-document h2,.ccn-print-document h3{font-size:15px!important}.ccn-print-document canvas,.ccn-print-document svg,.ccn-print-document img{max-width:100%!important}button,.no-print{display:none!important}
-/* CCN Plus - contraste da lateral cinza */
-.sidebar{color:#17212B!important}
-.sidebar .side-brand strong{color:#17212B!important}
-.sidebar .side-brand small{color:#26394D!important}
-.sidebar .side-label{color:#26394D!important}
-.sidebar .side-nav a{color:#17212B!important}
-.sidebar .side-nav a span{color:#17212B!important}
-.sidebar .side-nav a:hover{background:#FF8A00!important;color:#17212B!important}
-.sidebar .side-nav a:hover span{color:#17212B!important}
-.sidebar .side-nav a.active{background:#FF8A00!important;color:#17212B!important;box-shadow:inset 3px 0 #17212B!important}
-.sidebar .side-nav a.active span{color:#17212B!important}
-.sidebar .side-foot{color:#26394D!important;border-top-color:#367FC4!important}
-</style></head><body><main class="ccn-print-document">'+(clone.matches('details')?clone.outerHTML:clone.outerHTML)+'</main><script>window.onload=function(){setTimeout(function(){window.focus();window.print();},700)};<\/script>
-<script id="ccn-daily-import-v65">
-(function(){
- const $=id=>document.getElementById(id);
- const KEY='ccnplus_daily_import_log_v1';
- const fmt=n=>Number(n||0).toLocaleString('pt-BR');
- const norm=s=>String(s??'').trim().toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
- const num=v=>{if(typeof v==='number')return v;let s=String(v??'').trim();if(!s)return 0;s=s.replace(/[R$\s]/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');let n=Number(s);return Number.isFinite(n)?n:0};
- const read=async file=>{if(!file)throw Error('Selecione o arquivo.');const b=await file.arrayBuffer();const wb=XLSX.read(b,{type:'array'});const ws=wb.Sheets[wb.SheetNames[0]];return XLSX.utils.sheet_to_json(ws,{defval:''});};
- const log=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return {}}};
- const saveLog=o=>localStorage.setItem(KEY,JSON.stringify(o));
- function dateInfo(){const d=$('dailyImportDate').value;if(!d)throw Error('Informe a data de referência.');const [y,m,day]=d.split('-');return {key:d,month:m+'/'+y,year:y};}
- function add(row,field,value){row[field]=num(row[field])+num(value);}
- function findHeader(row,choices){const keys=Object.keys(row);for(const c of choices){const k=keys.find(x=>norm(x)===norm(c));if(k)return k;}return null;}
- function renderHistory(){const l=log();const items=Object.entries(l).sort((a,b)=>b[0].localeCompare(a[0]));$('dailyImportHistory').textContent=items.length?'Importações registradas: '+items.map(([k,v])=>k+' ('+Object.keys(v).join(', ')+')').join(' • '):'Nenhuma importação diária registrada neste navegador.';}
- async function importUnits(){
-  try{
-   const {key,month,year}=dateInfo();if(year!=='2026')throw Error('Esta versão está preparada para acrescentar movimentos de 2026.');
-   const logs=log();if(logs[key]?.units)throw Error('A planilha de Unidades desta data já foi importada. Para evitar duplicidade, a operação foi bloqueada.');
-   const rows=await read($('dailyUnitFile').files[0]);if(!rows.length)throw Error('A planilha não contém linhas.');
-   const first=rows[0],nameCol=findHeader(first,['Unidade']),qtyCol=findHeader(first,['Quantidade']);
-   if(!nameCol||!qtyCol)throw Error('Não encontrei as colunas Unidade e Quantidade.');
-   const numericFields=['Quantidade','Valor aquisição','Valor venda','Acréscimo','Desconto','Voucher bonificado','Receita de voucher','Taxas','Imposto','Comissão','Repasse','Custo','Receita líquida'];
-   let changed=0,missing=[];
-   for(const r of rows){
-    const name=String(r[nameCol]||'').trim();if(!name)continue;
-    const existing=(data[year]||[]).find(x=>String(x.Unidade||'').trim().toLocaleLowerCase('pt-BR')===name.toLocaleLowerCase('pt-BR'));
-    let target=(data[year]||[]).find(x=>String(x.Unidade||'').trim().toLocaleLowerCase('pt-BR')===name.toLocaleLowerCase('pt-BR')&&String(x['Mês / Ano']||'')===month);
-    if(!target&&existing){target={...existing,'Mês / Ano':month};['Quantidade','Valor aquisição','Valor venda','Acréscimo','Desconto','Voucher bonificado','Receita de voucher','Taxas','Imposto','Comissão','Repasse','Custo','Receita líquida'].forEach(f=>target[f]=0);data[year].push(target);}
-    if(!target){missing.push(name);continue;}
-    numericFields.forEach(f=>{const c=findHeader(r,[f]);if(c)add(target,f,num(r[c]));});
-    changed++;
-   }
-   if(!changed)throw Error('Nenhuma unidade correspondente foi encontrada. Nenhum valor foi somado.');
-   logs[key]=logs[key]||{};logs[key].units={file:$('dailyUnitFile').files[0].name,rows:changed,at:new Date().toISOString()};saveLog(logs);
-   localStorage.setItem('ccnplus_imported_data_v1',JSON.stringify(data));render();
-   $('dailyImportStatus').textContent='Unidades: '+fmt(changed)+' unidades atualizadas; valores do dia somados a '+month+'/'+year+'.'+(missing.length?' Não encontradas: '+missing.length+'.':'');
-   renderHistory();
-  }catch(e){$('dailyImportStatus').textContent='Não foi possível importar Unidades: '+e.message;}
+   win.document.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+safeLabel+' - CCN Plus</title>'+sheets+styles+'<style>@page{size:A4 landscape;margin:10mm}*{box-sizing:border-box}body{margin:0;padding:8px;background:#fff!important;color:#172b45!important;font-family:Arial,sans-serif;font-size:10px}body *{visibility:visible!important}.ccn-print-document,.ccn-print-document *{visibility:visible!important}.ccn-print-document{display:block!important;width:100%;max-width:none!important;overflow:visible!important}.ccn-print-document details{display:block!important}.ccn-print-document details>.collapse-body{display:block!important;visibility:visible!important;height:auto!important;overflow:visible!important}.ccn-print-document details>summary{display:block!important}.ccn-print-document table{width:100%;border-collapse:collapse}.ccn-print-document th,.ccn-print-document td{font-size:9px!important;padding:4px 5px!important;white-space:normal!important;overflow-wrap:anywhere}.ccn-print-document h1,.ccn-print-document h2,.ccn-print-document h3{font-size:15px!important}.ccn-print-document canvas,.ccn-print-document svg,.ccn-print-document img{max-width:100%!important}button,.no-print{display:none!important}\
+/* CCN Plus - contraste da lateral cinza */\
+.sidebar{color:#17212B!important}\
+.sidebar .side-brand strong{color:#17212B!important}\
+.sidebar .side-brand small{color:#26394D!important}\
+.sidebar .side-label{color:#26394D!important}\
+.sidebar .side-nav a{color:#17212B!important}\
+.sidebar .side-nav a span{color:#17212B!important}\
+.sidebar .side-nav a:hover{background:#FF8A00!important;color:#17212B!important}\
+.sidebar .side-nav a:hover span{color:#17212B!important}\
+.sidebar .side-nav a.active{background:#FF8A00!important;color:#17212B!important;box-shadow:inset 3px 0 #17212B!important}\
+.sidebar .side-nav a.active span{color:#17212B!important}\
+.sidebar .side-foot{color:#26394D!important;border-top-color:#367FC4!important}\
+</style></head><body><main class="ccn-print-document">'+(clone.matches('details')?clone.outerHTML:clone.outerHTML)+'</main><script>window.onload=function(){setTimeout(function(){window.focus();window.print();},700)};<\/script></body></html>');
+   win.document.close();
  }
- async function importPartners(){
-  try{
-   const {key,month,year}=dateInfo();if(year!=='2026')throw Error('Esta versão está preparada para acrescentar movimentos de 2026.');
-   const logs=log();if(logs[key]?.partners)throw Error('A planilha de Contadores desta data já foi importada. Para evitar duplicidade, a operação foi bloqueada.');
-   const rows=await read($('dailyPartnerFile').files[0]);if(!rows.length)throw Error('A planilha não contém linhas.');
-   const first=rows[0],nameCol=findHeader(first,['Indicação/Parceiro']);if(!nameCol)throw Error('Não encontrei a coluna Indicação/Parceiro.');
-   const map={q:['Quantidade'],base:['Base cálculo comissão'],comissao:['Comissão'],repasse:['Repasse total'],custo:['Custo total'],lucro:['Lucro']};
-   let changed=0,missing=[];
-   for(const r of rows){
-    const name=String(r[nameCol]||'').trim();if(!name)continue;
-    let p=(partnerData||[]).find(x=>String(x.name||'').trim().toLocaleLowerCase('pt-BR')===name.toLocaleLowerCase('pt-BR'));
-    if(!p){missing.push(name);continue;}
-    p.months=p.months||{};p.months[month]=p.months[month]||{q:0,base:0,comissao:0,repasse:0,custo:0,lucro:0};
-    Object.entries(map).forEach(([k,choices])=>{const c=findHeader(r,choices);if(c)add(p.months[month],k,num(r[c]));});
-    changed++;
-   }
-   if(!changed)throw Error('Nenhum parceiro correspondente foi encontrado. Nenhum valor foi somado.');
-   logs[key]=logs[key]||{};logs[key].partners={file:$('dailyPartnerFile').files[0].name,rows:changed,at:new Date().toISOString()};saveLog(logs);
-   localStorage.setItem('ccnplus_daily_partner_data_v1',JSON.stringify(partnerData));
-   render();if(typeof renderPartnerPerformance==='function')renderPartnerPerformance();
-   $('dailyImportStatus').textContent='Contadores/parceiros: '+fmt(changed)+' parceiros atualizados; valores do dia somados a '+month+'/'+year+'.'+(missing.length?' Não encontrados: '+missing.length+'.':'');
-   renderHistory();
-  }catch(e){$('dailyImportStatus').textContent='Não foi possível importar Contadores: '+e.message;}
- }
- $('importDailyUnits').addEventListener('click',importUnits);
- $('importDailyPartners').addEventListener('click',importPartners);
- try{const saved=JSON.parse(localStorage.getItem('ccnplus_daily_partner_data_v1')||'null');if(Array.isArray(saved)&&typeof partnerData!=='undefined'){saved.forEach(s=>{const p=partnerData.find(x=>x.name===s.name);if(p)p.months=s.months;});}}catch(e){}
- renderHistory();
 })();
 </script>
+
+
 
 
 <script id="partner-year-compare-data">
@@ -1101,7 +1038,7 @@ const partnerCompareData26 = {"50.418.553 DIEGO SANTOS LOPES (ARACAJU)":{"01/202
 <script id="ccn-supabase-shared-v76">
 (function(){
  'use strict';
- const SUPABASE_URL='https://cakgayydryrmtwjdexxly.supabase.co';
+ const SUPABASE_URL='https://cakgayydrymtwjdexxly.supabase.co';
  const SUPABASE_KEY='sb_publishable_oBQoZ6CF7ZagQXjZIw8Wqw_UXxYZ0ei';
  const ROW_KEY='dashboard_state';
  const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -1146,13 +1083,6 @@ const partnerCompareData26 = {"50.418.553 DIEGO SANTOS LOPES (ARACAJU)":{"01/202
  window.addEventListener('beforeunload',()=>{if(ready)saveRemote();});
 })();
 </script>
-
-</body></html>');
-   win.document.close();
- }
-})();
-</script>
-
 
 <script id="ccn-daily-import-v65">
 (function(){
